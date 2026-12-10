@@ -15,7 +15,20 @@ ENV DINIT_JSON_STDOUT=0
 
 COPY ./libs /tmp/libs
 
-RUN apk add --no-cache postfix postfix-pgsql postfix-pcre cyrus-sasl
+# The queue lives on persistent volumes, owned by the ids the first images
+# gave Postfix: postfix 100:101, postdrop 102, vmail 101. The postfix package
+# takes the next free system ids, so create its users first: a base image
+# that adds its own system user (the alpine-322 tag gained klogd at 100:101)
+# would otherwise shift them, and Postfix could no longer open its queue.
+# Nothing in this image runs klogd. The build fails if the ids still differ.
+RUN if getent passwd klogd >/dev/null; then deluser klogd; fi && \
+  if getent group klogd >/dev/null; then delgroup klogd; fi && \
+  addgroup -S -g 101 postfix && \
+  adduser -S -D -H -u 100 -G postfix -h /var/spool/postfix -s /sbin/nologin -g postfix postfix && \
+  addgroup -S -g 102 postdrop && \
+  adduser -S -D -H -u 101 -G postdrop -h /var/mail/domains -s /sbin/nologin -g vmail vmail && \
+  apk add --no-cache postfix postfix-pgsql postfix-pcre cyrus-sasl && \
+  test "$(id -u postfix):$(id -g postfix):$(getent group postdrop | cut -d: -f3)" = "100:101:102"
 
 RUN postconf -e mydestination="localhost.localdomain, localhost" && \
   postconf -e smtpd_banner='$myhostname ESMTP $mail_name' && \
