@@ -153,13 +153,13 @@ entries:
     version: 1.1.20
   - apiVersion: v2
     appVersion: 1.1.19
-    created: "2026-04-20T04:08:56.519627755Z"
+    created: "2026-12-10T19:54:51.383142089Z"
     description: IETF postfix deployment for kubernetes
-    digest: fb0782d9b892024b56106e5745de8363f7ab7a9969fb753c73b5ff133a0ce903
+    digest: 8385184e6b17360e85e5c630b76e4f6af29b54f3df008b5afbdc6cd3ef5ce35a
     name: postfix
     type: application
     urls:
-    - https://github.com/ietf-tools/container-postfix/releases/download/postfix-1.1.19/postfix-1.1.19.tgz
+    - https://github.com/ietf-tools/container-postfix/releases/download/1.1.19/postfix-1.1.19.tgz
     version: 1.1.19
   - apiVersion: v2
     appVersion: 1.1.18
@@ -351,4 +351,4 @@ entries:
     urls:
     - https://github.com/ietf-tools/container-postfix/releases/download/1.0.0/postfix-1.0.0.tgz
     version: 1.0.0
-generated: "2026-12-10T19:54:21.991756999Z"
+generated: "2026-12-10T19:54:51.381680322Z"
