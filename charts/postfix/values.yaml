@@ -187,6 +187,16 @@ postfix:
     - reject_unauth_destination
   smtpd_restriction_classes:
     - ombudsteam_only
+  # Lookup tables, keyed by the table as Postfix names it. In
+  # restricted_sender_maps, transport_maps, relay_domains,
+  # relay_recipient_maps and virtual_alias_maps, Postfix searches the tables
+  # in the order listed: lowest `order` first (default 0), then by name. For
+  # transport_maps the first match wins. To search one table first, give it
+  # a lower order:
+  #   transport_maps:
+  #     "pgsql:/etc/postfix/pgsql-transport.cf":
+  #       order: -1
+  #       existingSecretName: ...
   restricted_sender_maps:
     "pgsql:/etc/postfix/pgsql-restricted-senders.cf":
       existingSecretName: pgsql-restricted-senders
@@ -197,6 +207,8 @@ postfix:
       existingSecretKey: pgsql-restriction_class_ombudsteam_only.cf
   transport_maps:
     "pgsql:/etc/postfix/pgsql-transport.cf":
+      # searched before pgsql-transport-mm.cf
+      order: -1
       existingSecretName: pgsql-transport
       existingSecretKey: pgsql-transport.cf
     "pgsql:/etc/postfix/pgsql-transport-mm.cf":

@@ -113,11 +113,11 @@ data:
     {{- end }}
 
     {{ if .Values.postfix.transport_maps }}
-    postconf "transport_maps = {{ keys .Values.postfix.transport_maps | join ", " }}"
+    postconf "transport_maps = {{ include "postfix.lookupTables" .Values.postfix.transport_maps }}"
     {{- end }}
 
     {{ if .Values.postfix.relay_domains }}
-    postconf "relay_domains = {{ keys .Values.postfix.relay_domains | join ", " }}"
+    postconf "relay_domains = {{ include "postfix.lookupTables" .Values.postfix.relay_domains }}"
     {{- end }}
 
     # SMTP Sender config
@@ -126,16 +126,16 @@ data:
     postconf "smtpd_restriction_classes = {{ .Values.postfix.smtpd_restriction_classes | join " " }}"
 
     {{ if .Values.postfix.restricted_sender_maps }}
-    postconf "smtpd_sender_restrictions = check_sender_access {{ keys .Values.postfix.restricted_sender_maps | join ", "}}"
+    postconf "smtpd_sender_restrictions = check_sender_access {{ include "postfix.lookupTables" .Values.postfix.restricted_sender_maps }}"
     {{- end }}
 
     # SMTP recipients
     {{ if .Values.postfix.relay_recipient_maps }}
-    postconf "relay_recipient_maps = {{ keys .Values.postfix.relay_recipient_maps | join ", "}}"
+    postconf "relay_recipient_maps = {{ include "postfix.lookupTables" .Values.postfix.relay_recipient_maps }}"
     {{- end }}
 
     {{ if .Values.postfix.virtual_alias_maps }}
-    postconf "virtual_alias_maps = {{ keys .Values.postfix.virtual_alias_maps | join ", "}}"
+    postconf "virtual_alias_maps = {{ include "postfix.lookupTables" .Values.postfix.virtual_alias_maps }}"
     postconf "canonical_classes = envelope_recipient"
     postconf "local_header_rewrite_clients = static:all"
     {{- end }}
