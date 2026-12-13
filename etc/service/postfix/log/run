@@ -5,6 +5,9 @@ trap 'echo "ERROR: $BASH_SOURCE:$LINENO $BASH_COMMAND" >&2' ERR
 if [ "${LOG_TO_STDOUT}" != "1" ]; then
   mkdir -p /var/log/postfix
   chown nobody:nogroup /var/log/postfix
+  # svlogd reads its settings (size, number of files) from config in the log
+  # directory, not from this service directory
+  cp /etc/service/postfix/log/config /var/log/postfix/config
 
   exec chpst -u nobody:nogroup svlogd /var/log/postfix
 else
