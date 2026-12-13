@@ -486,5 +486,9 @@ filebeat:
   tlsCA: false
   logstashTags:
     - postfix
+  # svlogd renames current to @<tai64n>.s when it rotates. In a burst a file can be
+  # current for only seconds; reading the rotated names too lets Filebeat finish it.
+  # Filebeat identifies files by content, so nothing is sent twice after a rename.
   filePaths:
     - /var/log/postfix/current
+    - /var/log/postfix/@*.s
