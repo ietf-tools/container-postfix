@@ -184,6 +184,10 @@ spec:
           - -c
           - /etc/filebeat.yml
           - -e
+          # keep the registry (how far each file has been sent) with the logs, so a
+          # filebeat restart resumes instead of sending every file on disk again
+          - --path.data
+          - /var/log/postfix/.filebeat-{{ $d.name }}
         volumeMounts:
           - name: logs
             mountPath: /var/log/postfix
