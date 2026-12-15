@@ -1,4 +1,7 @@
 {{- if eq .Values.postfix.deploymentType "deployment" }}
+{{- if .Values.persistence.logs.enabled }}
+{{- fail "persistence.logs needs postfix.deploymentType: statefulSet" }}
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:

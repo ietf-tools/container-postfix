@@ -232,7 +232,8 @@ whichever of the two sent it.
 {{- if not $v.filePaths -}}
 {{- fail "vector.filePaths needs at least one path" -}}
 {{- end -}}
-# an emptyDir, which lasts as long as the pod, as the logs do
+# kept with the logs: on the logs volume (persistence.logs), or in an
+# emptyDir that lasts as long as the pod
 data_dir: /var/lib/vector
 # a file's checkpoint (how far it has been sent) moves on only once every
 # destination has accepted its lines, so lines still in a memory buffer when

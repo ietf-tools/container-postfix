@@ -313,6 +313,17 @@ persistence:
     annotations: {}
     # -- Only mount a subpath of the Volume into the pod
     subPath: ""
+  # postfix's logs and vector's checkpoints (statefulSet only). Off, both are
+  # in emptyDirs, and lines vector has not sent when the pod goes are lost.
+  # On, a new pod sends on from the old one's checkpoints. svlogd keeps
+  # up to 20 files of 10 MB, so vector can fall about 200 MB behind before
+  # lines are rotated away unsent. A StatefulSet's volumeClaimTemplates
+  # cannot change: to turn this on for a release that exists, first delete
+  # the StatefulSet with --cascade=orphan (its pods and queue claims stay).
+  logs:
+    enabled: false
+    size: 512Mi
+    storageClass: ""
 
 # Default values for postfix.
 # This is a YAML-formatted file.
@@ -540,6 +551,7 @@ vector:
   filePaths:
     - /var/log/postfix/current
     - /var/log/postfix/@*.s
-  # Vector keeps its checkpoints (how far each file has been sent) in an
-  # emptyDir, which lasts as long as the pod, as the logs do.
+  # Vector keeps its checkpoints (how far each file has been sent) with the
+  # logs: on the logs volume (persistence.logs), or in an emptyDir that
+  # lasts as long as the pod.
   resources: {}
