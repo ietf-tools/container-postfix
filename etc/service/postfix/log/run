@@ -6,8 +6,24 @@ if [ "${LOG_TO_STDOUT}" != "1" ]; then
   mkdir -p /var/log/postfix
   chown nobody:nogroup /var/log/postfix
   # svlogd reads its settings (size, number of files) from config in the log
-  # directory, not from this service directory
-  cp /etc/service/postfix/log/config /var/log/postfix/config
+  # directory, not from this service directory. LOG_FILE_SIZE (bytes a file
+  # grows to before it is rotated) and LOG_FILE_COUNT (rotated files kept)
+  # override the defaults in this directory's config. A value that is not a
+  # positive integer is ignored: 0 would make svlogd never rotate or never
+  # delete, and a bad setting must not stop the logging.
+  size=$(sed -n 's/^s//p' /etc/service/postfix/log/config)
+  count=$(sed -n 's/^n//p' /etc/service/postfix/log/config)
+  if [[ "${LOG_FILE_SIZE:-}" =~ ^[1-9][0-9]*$ ]]; then
+    size=${LOG_FILE_SIZE}
+  elif [ -n "${LOG_FILE_SIZE:-}" ]; then
+    echo "postfix log: ignoring LOG_FILE_SIZE=${LOG_FILE_SIZE}: not a positive integer" >&2
+  fi
+  if [[ "${LOG_FILE_COUNT:-}" =~ ^[1-9][0-9]*$ ]]; then
+    count=${LOG_FILE_COUNT}
+  elif [ -n "${LOG_FILE_COUNT:-}" ]; then
+    echo "postfix log: ignoring LOG_FILE_COUNT=${LOG_FILE_COUNT}: not a positive integer" >&2
+  fi
+  printf 's%s\nn%s\n' "${size}" "${count}" > /var/log/postfix/config
 
   exec chpst -u nobody:nogroup svlogd /var/log/postfix
 else

@@ -26,6 +26,13 @@ spec:
       - name: {{ .Chart.Name }}
         image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
         imagePullPolicy: {{ .Values.image.pullPolicy }}
+        env:
+          # svlogd's log files (postfix.logFiles)
+          {{- $logFiles := include "postfix.logFiles" . | fromYaml }}
+          - name: LOG_FILE_SIZE
+            value: {{ $logFiles.size | quote }}
+          - name: LOG_FILE_COUNT
+            value: {{ $logFiles.count | quote }}
         ports:
           - name: smtp
             containerPort: 25

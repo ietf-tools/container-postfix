@@ -138,6 +138,15 @@ postfix:
   hostname: mx.mydomain.com
   postscreenEnabled: false
   podMonitorEnabled: false
+  # svlogd's log files in /var/log/postfix: one is rotated once it reaches
+  # size bytes, and the newest count rotated files are kept, so the logs
+  # take up to size * (count + 1). Both must be positive integers (svlogd
+  # reads 0 as never rotate, or never delete). With persistence.logs, size
+  # them to the volume and leave about a quarter of it free: for 2Gi, size
+  # 50000000 and count 30 (1.55 GB). The defaults are the image's.
+  logFiles:
+    size: 10000000
+    count: 20
   sasl_pgsql:
     enabled: false
     existingSecretName: sasl-pgsql
@@ -315,14 +324,15 @@ persistence:
     subPath: ""
   # postfix's logs and vector's checkpoints (statefulSet only). Off, both are
   # in emptyDirs, and lines vector has not sent when the pod goes are lost.
-  # On, a new pod sends on from the old one's checkpoints. svlogd keeps
-  # up to 20 files of 10 MB, so vector can fall about 200 MB behind before
-  # lines are rotated away unsent. A StatefulSet's volumeClaimTemplates
+  # On, a new pod sends on from the old one's checkpoints. Vector can fall
+  # as far behind as postfix.logFiles keeps (200 MB by default) before
+  # lines are rotated away unsent, so raise those with size. A
+  # StatefulSet's volumeClaimTemplates
   # cannot change: to turn this on for a release that exists, first delete
   # the StatefulSet with --cascade=orphan (its pods and queue claims stay).
   logs:
     enabled: false
-    size: 512Mi
+    size: 2Gi
     storageClass: ""
 
 # Default values for postfix.
