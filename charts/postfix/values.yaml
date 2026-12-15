@@ -241,6 +241,20 @@ postfix:
     "pgsql:/etc/postfix/pgsql-virtual.cf":
       existingSecretName: pgsql-virtual
       existingSecretKey: pgsql-virtual.cf
+  # Client access tables (check_client_access), mounted at
+  # /etc/postfix/<existingSecretKey> but not wired in: name the table in
+  # smtpd_recipient_restrictions where it should apply, after the exemptions
+  # (sql/schema.sql has the client_blocks table these are written for):
+  #   smtpd_recipient_restrictions:
+  #     - ...
+  #     - reject_unlisted_recipient
+  #     - check_recipient_access inline:{ postmaster@=OK, abuse@=OK }
+  #     - check_client_access pgsql:/etc/postfix/pgsql-client-blocks.cf
+  #   client_access_maps:
+  #     "pgsql:/etc/postfix/pgsql-client-blocks.cf":
+  #       existingSecretName: postfix-maps
+  #       existingSecretKey: pgsql-client-blocks.cf
+  client_access_maps: {}
 
 
   tlsEnabled: true
