@@ -134,6 +134,13 @@ spec:
           mountPath: /etc/postfix/{{ .existingSecretKey }}
       {{- end }}
       {{- end }}
+      {{- if .Values.postfix.client_access_maps }}
+        {{- range $pfmap := .Values.postfix.client_access_maps }}
+        - name: {{ .existingSecretName }}
+          subPath: {{ .existingSecretKey }}
+          mountPath: /etc/postfix/{{ .existingSecretKey }}
+      {{- end }}
+      {{- end }}
       {{- if .Values.postfix.sasl_pgsql.enabled }}
         - name: sasl-pgsql
           subPath: {{ .Values.postfix.sasl_pgsql.existingSecretKey }}
@@ -325,7 +332,8 @@ spec:
         (.Values.postfix.transport_maps | default dict)
         (.Values.postfix.relay_domains | default dict)
         (.Values.postfix.relay_recipient_maps | default dict)
-        (.Values.postfix.virtual_alias_maps | default dict) }}
+        (.Values.postfix.virtual_alias_maps | default dict)
+        (.Values.postfix.client_access_maps | default dict) }}
         {{- $newList := list }}
         {{- $newer := list }}
         {{- range $allMaps }}
