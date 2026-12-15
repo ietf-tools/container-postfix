@@ -239,7 +239,8 @@ whichever of the two sent it.
 {{- if not $v.filePaths -}}
 {{- fail "vector.filePaths needs at least one path" -}}
 {{- end -}}
-# an emptyDir, which lasts as long as the pod, as the logs do
+# kept with the logs: on the logs volume (persistence.logs), or in an
+# emptyDir that lasts as long as the pod
 data_dir: /var/lib/vector
 # a file's checkpoint (how far it has been sent) moves on only once every
 # destination has accepted its lines, so lines still in a memory buffer when
@@ -327,4 +328,28 @@ sinks:
       {{- end }}
     {{- end }}
   {{- end }}
+{{- end }}
+
+{{/*
+postfix.logFiles as YAML {size, count}, both as strings of whole numbers for
+the LOG_FILE_SIZE and LOG_FILE_COUNT env of the postfix container. Fails the
+render unless both are positive integers: svlogd reads 0 as never rotate, or
+never delete, which fills the log volume.
+*/}}
+{{- define "postfix.logFiles" -}}
+{{- $lf := .Values.postfix.logFiles | default dict -}}
+{{- $out := dict -}}
+{{- range $k := list "size" "count" -}}
+{{- $raw := get $lf $k -}}
+{{- $v := toString $raw -}}
+{{- /* values files give numbers as float64, which toString writes as 5e+07 */ -}}
+{{- if and (kindIs "float64" $raw) (eq $raw (float64 (int64 $raw))) -}}
+{{- $v = toString (int64 $raw) -}}
+{{- end -}}
+{{- if not (regexMatch "^[1-9][0-9]*$" $v) -}}
+{{- fail (printf "postfix.logFiles.%s must be a positive integer, not %q" $k $v) -}}
+{{- end -}}
+{{- $_ := set $out $k $v -}}
+{{- end -}}
+{{- toYaml $out -}}
 {{- end }}

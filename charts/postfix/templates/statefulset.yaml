@@ -26,6 +26,13 @@ spec:
       - name: {{ .Chart.Name }}
         image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
         imagePullPolicy: {{ .Values.image.pullPolicy }}
+        env:
+          # svlogd's log files (postfix.logFiles)
+          {{- $logFiles := include "postfix.logFiles" . | fromYaml }}
+          - name: LOG_FILE_SIZE
+            value: {{ $logFiles.size | quote }}
+          - name: LOG_FILE_COUNT
+            value: {{ $logFiles.count | quote }}
         ports:
           - name: smtp
             containerPort: 25
@@ -146,6 +153,9 @@ spec:
       {{- end }}
         - name: logs
           mountPath: /var/log/postfix
+          {{- if $.Values.persistence.logs.enabled }}
+          subPath: postfix
+          {{- end }}
         - name: queue
           mountPath: /var/spool/postfix
       - name: exporter
@@ -172,6 +182,9 @@ spec:
             mountPath: /var/spool/postfix
           - name: logs
             mountPath: /var/log/postfix
+            {{- if $.Values.persistence.logs.enabled }}
+            subPath: postfix
+            {{- end }}
       {{- if or (include "postfix.filebeatOn" .) .Values.vector.enabled }}
       initContainers:
       {{- if include "postfix.filebeatOn" . }}
@@ -192,6 +205,9 @@ spec:
         volumeMounts:
           - name: logs
             mountPath: /var/log/postfix
+            {{- if $.Values.persistence.logs.enabled }}
+            subPath: postfix
+            {{- end }}
           - name: filebeat-config
             mountPath: /etc/filebeat.yml
             subPath: {{ $d.name }}.yml
@@ -225,10 +241,19 @@ spec:
         volumeMounts:
           - name: logs
             mountPath: /var/log/postfix
+            {{- if $.Values.persistence.logs.enabled }}
+            subPath: postfix
+            {{- end }}
             readOnly: true
-          # checkpoints
+          # checkpoints, kept with the logs
+          {{- if $.Values.persistence.logs.enabled }}
+          - name: logs
+            mountPath: /var/lib/vector
+            subPath: vector
+          {{- else }}
           - name: vector-data
             mountPath: /var/lib/vector
+          {{- end }}
           - name: vector-config
             mountPath: /etc/vector/vector.yaml
             subPath: vector.yaml
@@ -274,8 +299,10 @@ spec:
           configMap:
             name: {{ include "postfix.fullname" . }}-vector-config
             defaultMode: 0444
+        {{- if not .Values.persistence.logs.enabled }}
         - name: vector-data
           emptyDir: {}
+        {{- end }}
         {{- range $d := (include "postfix.vectorDestinations" . | fromYaml).destinations }}
         {{- if $d.ssl.existingSecret }}
         # the mTLS client certificate and key; group-readable for a pod
@@ -296,8 +323,10 @@ spec:
         - name: queue
           emptyDir: {}
         {{- end }}
+        {{- if not .Values.persistence.logs.enabled }}
         - name: logs
           emptyDir: {}
+        {{- end }}
         {{- if .Values.postfix.sasl_pgsql.enabled }}
         - name: sasl-pgsql
           secret:
@@ -367,5 +396,22 @@ spec:
         resources:
           requests:
             storage: {{ .Values.persistence.queue.size }}
+    {{- end }}
+    {{- if .Values.persistence.logs.enabled }}
+    # postfix's logs (postfix/) and vector's checkpoints (vector/), so a new
+    # pod sends on whatever the one before it had not yet sent
+    - apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: logs
+      spec:
+        accessModes:
+          - "ReadWriteOnce"
+        {{- with .Values.persistence.logs.storageClass }}
+        storageClassName: {{ . }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.persistence.logs.size }}
     {{- end }}
 {{- end }}

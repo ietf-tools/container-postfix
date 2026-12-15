@@ -1,4 +1,7 @@
 {{- if eq .Values.postfix.deploymentType "deployment" }}
+{{- if .Values.persistence.logs.enabled }}
+{{- fail "persistence.logs needs postfix.deploymentType: statefulSet" }}
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -46,6 +49,13 @@ spec:
           {{- end }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            # svlogd's log files (postfix.logFiles)
+            {{- $logFiles := include "postfix.logFiles" . | fromYaml }}
+            - name: LOG_FILE_SIZE
+              value: {{ $logFiles.size | quote }}
+            - name: LOG_FILE_COUNT
+              value: {{ $logFiles.count | quote }}
           ports:
             - name: smtp
               containerPort: 25
