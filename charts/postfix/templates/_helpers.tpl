@@ -353,3 +353,25 @@ never delete, which fills the log volume.
 {{- end -}}
 {{- toYaml $out -}}
 {{- end }}
+
+{{/*
+The readiness probe's command, as a YAML list. By default it only checks that
+the Postfix master runs. With probes.readiness.smtp it runs the image's
+smtp-health.sh, which needs a 220 greeting from port 25. It waits two seconds
+less than the kubelet's timeoutSeconds for the greeting, since a run can take
+a second longer than that wait. That check speaks plain SMTP, so it can
+never pass while postscreen expects a PROXY protocol header.
+*/}}
+{{- define "postfix.readinessCommand" -}}
+{{- if .Values.probes.readiness.smtp -}}
+{{- if .Values.postfix.proxy_protocol_inbound -}}
+{{- fail "probes.readiness.smtp speaks plain SMTP on port 25 and cannot pass with postfix.proxy_protocol_inbound: true" -}}
+{{- end -}}
+- /usr/local/bin/smtp-health.sh
+- "25"
+- {{ max 1 (sub (int .Values.probes.readiness.timeoutSeconds) 2) | quote }}
+{{- else -}}
+- postfix
+- health
+{{- end -}}
+{{- end }}

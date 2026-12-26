@@ -427,6 +427,15 @@ probes:
     periodSeconds: 10
     timeoutSeconds: 5
     failureThreshold: 3
+    # false: the pod is ready when the Postfix master runs (postfix health).
+    # true: it is ready only when port 25 on localhost answers with an SMTP
+    # 220 greeting, so a pod whose postscreen refuses every client (421) or
+    # waits for a PROXY protocol header leaves the Service, and a rolling
+    # update stops at the first pod that cannot take mail. The check speaks
+    # plain SMTP: it cannot be used with postfix.proxy_protocol_inbound.
+    # Each check logs a postscreen CONNECT from [127.0.0.1] and an smtpd
+    # connect/disconnect.
+    smtp: false
 
 resources: {}
   # We usually recommend not to specify default resources and to leave this as a conscious
