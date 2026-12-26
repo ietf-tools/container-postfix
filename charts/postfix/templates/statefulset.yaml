@@ -58,8 +58,7 @@ spec:
         readinessProbe:
           exec:
             command:
-              - postfix
-              - health
+              {{- include "postfix.readinessCommand" . | nindent 14 }}
           initialDelaySeconds: {{ .Values.probes.readiness.initialDelaySeconds }}
           periodSeconds: {{ .Values.probes.readiness.periodSeconds }}
           timeoutSeconds: {{ .Values.probes.readiness.timeoutSeconds }}
